@@ -6,58 +6,149 @@ A system for processing student grades, attendance, and generating reports.
 
 Run: python3 main.py
 """
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
 from models import Student
 from student_manager import StudentManager
 from utils import get_current_semester, log_action
 
 
-def create_sample_students():
+# ── Sample data ──────────────────────────────────────────────────
+
+_STUDENT_DATA: List[Dict[str, Any]] = [
+    {
+        "name": "Alice Johnson",
+        "student_id": 1001,
+        "email": "alice@university.edu",
+        "grades": [92, 88, 95, 91, 87],
+        "attendance_count": 38,
+        "year": 3,
+        "major": "Computer Science",
+        "phone": "555-0101",
+        "address": "123 Campus Dr",
+        "emergency_contact": "Bob Johnson (555-0102)",
+        "enrollment_date": "2022-09-01",
+        "is_international": False,
+    },
+    {
+        "name": "Bob Smith",
+        "student_id": 1002,
+        "email": "bob@university.edu",
+        "grades": [75, 82, 68, 71, 79],
+        "attendance_count": 32,
+        "year": 2,
+        "major": "Mathematics",
+        "phone": "555-0201",
+        "address": "456 College Ave",
+        "emergency_contact": "Mary Smith (555-0202)",
+        "enrollment_date": "2023-09-01",
+        "is_international": False,
+    },
+    {
+        "name": "Carol Williams",
+        "student_id": 1003,
+        "email": "carol@university.edu",
+        "grades": [95, 98, 92, 97, 94],
+        "attendance_count": 40,
+        "year": 4,
+        "major": "Computer Science",
+        "phone": "555-0301",
+        "address": "789 University Blvd",
+        "emergency_contact": "Dan Williams (555-0302)",
+        "enrollment_date": "2021-09-01",
+        "is_international": True,
+    },
+    {
+        "name": "David Brown",
+        "student_id": 1004,
+        "email": "david@university.edu",
+        "grades": [55, 62, 48, 59, 51],
+        "attendance_count": 18,
+        "year": 1,
+        "major": "Business",
+        "phone": "555-0401",
+        "address": "321 Dorm Rd",
+        "emergency_contact": "Lisa Brown (555-0402)",
+        "enrollment_date": "2024-09-01",
+        "is_international": False,
+    },
+    {
+        "name": "Eva Martinez",
+        "student_id": 1005,
+        "email": "eva@university.edu",
+        "grades": [88, 85, 90, 82, 86],
+        "attendance_count": 36,
+        "year": 3,
+        "major": "Engineering",
+        "phone": "555-0501",
+        "address": "654 Tech Park",
+        "emergency_contact": "Carlos Martinez (555-0502)",
+        "enrollment_date": "2022-09-01",
+        "is_international": True,
+    },
+    {
+        "name": "Frank Lee",
+        "student_id": 1006,
+        "email": "frank@university.edu",
+        "grades": [72, 68, 74, 65, 70],
+        "attendance_count": 25,
+        "year": 2,
+        "major": "Physics",
+        "phone": "555-0601",
+        "address": "987 Science Dr",
+        "emergency_contact": "Grace Lee (555-0602)",
+        "enrollment_date": "2023-09-01",
+        "is_international": False,
+    },
+    {
+        "name": "Grace Kim",
+        "student_id": 1007,
+        "email": "grace@university.edu",
+        "grades": [98, 96, 99, 95, 97],
+        "attendance_count": 39,
+        "year": 4,
+        "major": "Computer Science",
+        "phone": "555-0701",
+        "address": "147 Grad Hall",
+        "emergency_contact": "James Kim (555-0702)",
+        "enrollment_date": "2021-09-01",
+        "is_international": False,
+    },
+    {
+        "name": "Henry Davis",
+        "student_id": 1008,
+        "email": "henry@university.edu",
+        "grades": [61, 58, 65, 55, 63],
+        "attendance_count": 28,
+        "year": 1,
+        "major": "Art",
+        "phone": "555-0801",
+        "address": "258 Creative Ave",
+        "emergency_contact": "Sara Davis (555-0802)",
+        "enrollment_date": "2024-09-01",
+        "is_international": False,
+    },
+]
+
+
+def create_sample_students() -> List[Student]:
     """Create sample student data for demonstration."""
-    students = [
-        Student("Alice Johnson", 1001, "alice@university.edu",
-                [92, 88, 95, 91, 87], 38,
-                3, "Computer Science", "555-0101", "123 Campus Dr",
-                "Bob Johnson (555-0102)", "2022-09-01", False),
-        Student("Bob Smith", 1002, "bob@university.edu",
-                [75, 82, 68, 71, 79], 32,
-                2, "Mathematics", "555-0201", "456 College Ave",
-                "Mary Smith (555-0202)", "2023-09-01", False),
-        Student("Carol Williams", 1003, "carol@university.edu",
-                [95, 98, 92, 97, 94], 40,
-                4, "Computer Science", "555-0301", "789 University Blvd",
-                "Dan Williams (555-0302)", "2021-09-01", True),
-        Student("David Brown", 1004, "david@university.edu",
-                [55, 62, 48, 59, 51], 18,
-                1, "Business", "555-0401", "321 Dorm Rd",
-                "Lisa Brown (555-0402)", "2024-09-01", False),
-        Student("Eva Martinez", 1005, "eva@university.edu",
-                [88, 85, 90, 82, 86], 36,
-                3, "Engineering", "555-0501", "654 Tech Park",
-                "Carlos Martinez (555-0502)", "2022-09-01", True),
-        Student("Frank Lee", 1006, "frank@university.edu",
-                [72, 68, 74, 65, 70], 25,
-                2, "Physics", "555-0601", "987 Science Dr",
-                "Grace Lee (555-0602)", "2023-09-01", False),
-        Student("Grace Kim", 1007, "grace@university.edu",
-                [98, 96, 99, 95, 97], 39,
-                4, "Computer Science", "555-0701", "147 Grad Hall",
-                "James Kim (555-0702)", "2021-09-01", False),
-        Student("Henry Davis", 1008, "henry@university.edu",
-                [61, 58, 65, 55, 63], 28,
-                1, "Art", "555-0801", "258 Creative Ave",
-                "Sara Davis (555-0802)", "2024-09-01", False),
-    ]
-    return students
+    return [Student(**data) for data in _STUDENT_DATA]
 
 
-def main():
+# ── Main ─────────────────────────────────────────────────────────
+
+
+def main() -> None:
     print("=" * 60)
     print("  STUDENT GRADE MANAGEMENT SYSTEM")
     print(f"  Semester: {get_current_semester()} 2026")
     print("=" * 60)
     print()
 
-    # Initialize the manager
+    # Initialise the manager
     manager = StudentManager()
 
     # Load students
@@ -67,74 +158,58 @@ def main():
 
     log_action("SYSTEM", f"Loaded {len(students)} students")
 
+    all_students = manager.get_students()
+
     # Step 1: Process grades
     print(">>> Processing Grades...")
-    graded = manager.process_students(
-        mode="grade",
-        output_dir="./output",
+    graded = manager.process_grades(
         send_notifications=True,
         notification_prefix="Dear",
-        min_attendance_pct=75,
-        include_warnings=True,
-        export_format="json"
     )
     print(f"    Processed {len(graded)} students for grading.\n")
 
     # Step 2: Process attendance
     print(">>> Processing Attendance...")
-    attended = manager.process_students(
-        mode="attendance",
-        output_dir="./output",
+    attended = manager.process_attendance(
+        min_attendance_pct=75.0,
         send_notifications=True,
         notification_prefix="Important:",
-        min_attendance_pct=75,
         include_warnings=True,
-        export_format="json"
     )
     print(f"    Processed {len(attended)} students for attendance.\n")
 
     # Step 3: Update statuses
     print(">>> Updating Student Statuses...")
-    manager.process_students(
-        mode="status",
-        output_dir="./output",
-        send_notifications=False,
-        notification_prefix="",
-        min_attendance_pct=75,
-        include_warnings=True,
-        export_format="json"
-    )
+    manager.update_statuses()
     print("    Statuses updated.\n")
 
     # Step 4: Generate grade report
     print(">>> Generating Grade Report...")
-    grade_report = manager.generate_report(
-        students=manager.students,
-        report_type="grades",
+    grade_report = manager.generate_grade_report(
+        students=all_students,
+        sort_by="grade",
         include_header=True,
         include_summary=True,
-        sort_by="grade",
-        output_file=None
+        output_file=None,
     )
     print(grade_report)
     print()
 
     # Step 5: Generate attendance report
     print(">>> Generating Attendance Report...")
-    attendance_report = manager.generate_report(
-        students=manager.students,
-        report_type="attendance",
+    attendance_report = manager.generate_attendance_report(
+        students=all_students,
+        sort_by="attendance",
         include_header=True,
         include_summary=True,
-        sort_by="attendance",
-        output_file=None
+        output_file=None,
     )
     print(attendance_report)
     print()
 
     # Step 6: Show statistics
     print(">>> Statistics Summary...")
-    stats = manager.get_statistics(manager.students)
+    stats = manager.get_statistics(all_students)
     print(f"    Total Students:        {stats['total']}")
     print(f"    Average GPA:           {stats['avg_gpa']}")
     print(f"    Highest GPA:           {stats['highest_gpa']}")
