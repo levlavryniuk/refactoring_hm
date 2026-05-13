@@ -1,91 +1,93 @@
-# models.py - Student data models
-# This file contains all the data structures for the system
-# Author: [Original Developer]
-# Date: 2024-01-15
-# Modified: 2024-03-20, 2024-05-11, 2024-06-03, 2024-09-17
+"""
+Student data models.
 
+Provides the :class:`Student` dataclass representing a single student
+and all of their academic attributes.
+"""
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass, field
+from typing import Any, List, Optional
+
+
+@dataclass
 class Student:
-    def __init__(self, name, student_id, email, grades, attendance_count,
-                 year, major, phone, address, emergency_contact,
-                 enrollment_date, is_international):
-        self.name = name
-        self.student_id = student_id
-        self.email = email
-        self.grades = grades
-        self.attendance_count = attendance_count
-        self.year = year
-        self.major = major
-        self.phone = phone
-        self.address = address
-        self.emergency_contact = emergency_contact
-        self.enrollment_date = enrollment_date
-        self.is_international = is_international
-        self.final_grade = None
-        self.gpa = None
-        self.warning = False
-        self.status = "active"
-        self.notes = []
-        self.scholarship_eligible = False
-        # TODO: add support for multiple semesters
-        # TODO: add GPA history tracking
-        # TODO: integrate with university API
+    """A student enrolled in the university system."""
 
-    # This method converts student to a string
-    def to_string(self):
-        return self.name + " (" + str(self.student_id) + ")"
+    # ── Required fields ──────────────────────────────────────────────
+    name: str
+    student_id: int
+    email: str
+    grades: List[int]
+    attendance_count: int
+    year: int
+    major: str
+    phone: str
+    address: str
+    emergency_contact: str
+    enrollment_date: str
+    is_international: bool
 
-    # This method converts student to a dictionary
-    def to_dict(self):
-        d = {}
-        d["name"] = self.name
-        d["student_id"] = self.student_id
-        d["email"] = self.email
-        d["grades"] = self.grades
-        d["attendance_count"] = self.attendance_count
-        d["year"] = self.year
-        d["major"] = self.major
-        d["phone"] = self.phone
-        d["address"] = self.address
-        d["emergency_contact"] = self.emergency_contact
-        d["enrollment_date"] = self.enrollment_date
-        d["is_international"] = self.is_international
-        d["final_grade"] = self.final_grade
-        d["gpa"] = self.gpa
-        d["warning"] = self.warning
-        d["status"] = self.status
-        return d
+    # ── Fields with defaults ─────────────────────────────────────────
+    final_grade: Optional[str] = None
+    gpa: Optional[float] = None
+    warning: bool = False
+    status: str = "active"
+    notes: List[str] = field(default_factory=list)
+    scholarship_eligible: bool = False
 
-    # This method checks if two students are equal
-    def is_equal(self, other):
-        if other is None:
-            return False
+    # ── Display ──────────────────────────────────────────────────────
+
+    def __str__(self) -> str:
+        """Return a human-readable short summary of the student."""
+        return f"{self.name} ({self.student_id})"
+
+    def __repr__(self) -> str:
+        """Return an unambiguous developer representation."""
+        fields = ", ".join(
+            f"{f.name}={getattr(self, f.name)!r}"
+            for f in dataclasses.fields(self)
+        )
+        return f"Student({fields})"
+
+    # ── Equality ─────────────────────────────────────────────────────
+
+    def __eq__(self, other: object) -> bool:
+        """Two students are considered equal if they share the same ID."""
+        if not isinstance(other, Student):
+            return NotImplemented
         return self.student_id == other.student_id
 
-    # Legacy method - kept for backward compatibility
-    def get_full_info(self):
-        info = "Student: " + self.name + "\n"
-        info += "ID: " + str(self.student_id) + "\n"
-        info += "Email: " + self.email + "\n"
-        info += "Year: " + str(self.year) + "\n"
-        info += "Major: " + self.major + "\n"
-        info += "Phone: " + self.phone + "\n"
-        info += "Address: " + self.address + "\n"
-        info += "Emergency: " + self.emergency_contact + "\n"
-        return info
+    def __hash__(self) -> int:
+        """Hash based on the unique student ID."""
+        return hash(self.student_id)
 
-    # Never used but might be needed later
-    def calculate_credits(self):
-        if self.year == 1:
-            return 30
-        elif self.year == 2:
-            return 60
-        elif self.year == 3:
-            return 90
-        elif self.year == 4:
-            return 120
-        else:
-            return 0
+    # ── Serialisation helpers (backward compatible) ──────────────────
 
-    # Experimental feature - not yet implemented
-    def predict_graduation(self):
-        pass
+    def to_string(self) -> str:
+        """Deprecated — use :func:`str` instead."""
+        return str(self)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a dictionary representation of the student."""
+        return dataclasses.asdict(self)
+
+    def is_equal(self, other: object) -> bool:
+        """Deprecated — use :func:`==` instead."""
+        if other is None:
+            return False
+        return self.__eq__(other)
+
+    def get_full_info(self) -> str:
+        """Return a multi-line string with all core contact fields."""
+        return (
+            f"Student: {self.name}\n"
+            f"ID: {self.student_id}\n"
+            f"Email: {self.email}\n"
+            f"Year: {self.year}\n"
+            f"Major: {self.major}\n"
+            f"Phone: {self.phone}\n"
+            f"Address: {self.address}\n"
+            f"Emergency: {self.emergency_contact}\n"
+        )
