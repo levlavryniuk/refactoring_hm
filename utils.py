@@ -1,118 +1,117 @@
-# utils.py - Helper utilities
-# Various helper functions for the student management system
+"""
+Helper utilities for the Student Grade Management System.
+
+Provides name formatting, email validation, letter-grade computation,
+semester detection, and action logging.
+"""
+from __future__ import annotations
+
 import datetime
-import os
+import re
+from typing import List, Optional
+
+# ── Name formatting ──────────────────────────────────────────────
 
 
-# Format a student name for display
-def format_name(name):
-    parts = name.split(" ")
-    if len(parts) == 2:
-        return parts[1] + ", " + parts[0]
-    elif len(parts) == 3:
-        return parts[2] + ", " + parts[0] + " " + parts[1]
-    else:
-        return name
+def _split_name(name: str) -> tuple[List[str], int]:
+    """Split a full name into whitespace-separated parts.
+
+    Returns:
+        A tuple ``(parts, num_parts)``.
+    """
+    parts = name.strip().split()
+    return parts, len(parts)
 
 
-# Format a student name for reports (same logic, slightly different)
-def format_name_for_report(name):
-    parts = name.split(" ")
-    if len(parts) == 2:
-        return parts[1].upper() + ", " + parts[0]
-    elif len(parts) == 3:
-        return parts[2].upper() + ", " + parts[0] + " " + parts[1]
-    else:
-        return name
-
-
-# Format a student name for emails
-def format_name_for_email(name):
-    parts = name.split(" ")
-    if len(parts) >= 2:
-        return parts[0] + " " + parts[-1][0] + "."
+def format_name(name: str) -> str:
+    """Format a name as ``Last, First`` (or ``Last, First Middle``)."""
+    parts, n = _split_name(name)
+    if n == 2:
+        return f"{parts[1]}, {parts[0]}"
+    if n == 3:
+        return f"{parts[2]}, {parts[0]} {parts[1]}"
     return name
 
 
-def validate_email(email):
-    # Check if email is valid
-    if email is None:
-        return False
-    if "@" not in email:
-        return False
-    if "." not in email:
-        return False
-    # Make sure there's something before and after @
-    parts = email.split("@")
-    if len(parts) != 2:
-        return False
-    if len(parts[0]) == 0:
-        return False
-    if len(parts[1]) == 0:
-        return False
-    return True
+def format_name_for_report(name: str) -> str:
+    """Format a name with the last name uppercased for reports.
+
+    Examples:
+        ``"Alice Johnson"`` → ``"JOHNSON, Alice"``
+        ``"John Paul Smith"`` → ``"SMITH, John Paul"``
+    """
+    parts, n = _split_name(name)
+    if n == 2:
+        return f"{parts[1].upper()}, {parts[0]}"
+    if n == 3:
+        return f"{parts[2].upper()}, {parts[0]} {parts[1]}"
+    return name
 
 
-def validate_phone(phone):
-    # Check if phone number is valid
-    if phone is None:
-        return False
-    digits = ""
-    for ch in phone:
-        if ch.isdigit():
-            digits += ch
-    if len(digits) < 10 or len(digits) > 15:
-        return False
-    return True
+def format_name_for_email(name: str) -> str:
+    """Format a name as ``First L.`` for an email salutation."""
+    parts, n = _split_name(name)
+    if n >= 2:
+        return f"{parts[0]} {parts[-1][0]}."
+    return name
 
 
-# Calculate letter grade from numeric average
-def get_letter_grade(avg):
+# ── Validation ───────────────────────────────────────────────────
+
+
+# Common regex for validating email addresses (RFC 5322 simplified).
+_EMAIL_RE = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+"
+    r"@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
+)
+
+
+def validate_email(email: Optional[str]) -> bool:
+    """Check whether *email* looks like a valid email address.
+
+    Returns ``False`` for ``None``, empty strings, or clearly invalid
+    addresses.  Uses a simplified RFC 5322 regex.
+    """
+    if not email:
+        return False
+    return bool(_EMAIL_RE.match(email))
+
+
+# ── Academic helpers ─────────────────────────────────────────────
+
+
+def get_letter_grade(avg: float) -> str:
+    """Convert a numeric average (0-100) to a letter grade.
+
+    Thresholds:
+        A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F < 60.
+    """
     if avg >= 90:
         return "A"
-    elif avg >= 80:
+    if avg >= 80:
         return "B"
-    elif avg >= 70:
+    if avg >= 70:
         return "C"
-    elif avg >= 60:
+    if avg >= 60:
         return "D"
-    else:
-        return "F"
+    return "F"
 
 
-# This function was used for the old reporting system
-# Keeping it in case we need it again
-def generate_old_report(students, semester, year):
-    report = "SEMESTER REPORT\n"
-    report += "=" * 40 + "\n"
-    report += f"Semester: {semester} {year}\n"
-    report += f"Total Students: {len(students)}\n"
-    for s in students:
-        report += f"  {s.name}: {s.final_grade}\n"
-    return report
+# ── Semester / logging utilities ─────────────────────────────────
 
 
-# Another old function
-def export_to_xml(students):
-    xml = '<?xml version="1.0"?>\n<students>\n'
-    for s in students:
-        xml += f'  <student id="{s.student_id}">\n'
-        xml += f'    <name>{s.name}</name>\n'
-        xml += f'  </student>\n'
-    xml += '</students>'
-    return xml
-
-
-def get_current_semester():
+def get_current_semester() -> str:
+    """Return the current academic semester name (Spring / Summer / Fall)."""
     month = datetime.datetime.now().month
-    if month >= 1 and month <= 5:
+    if month <= 5:
         return "Spring"
-    elif month >= 6 and month <= 8:
+    if month <= 8:
         return "Summer"
-    else:
-        return "Fall"
+    return "Fall"
 
 
-def log_action(action, details):
+def log_action(action: str, details: str) -> None:
+    """Print a timestamped log message to stdout."""
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{timestamp}] {action}: {details}")
